@@ -46,12 +46,13 @@ private object TftpWriter {
             val request = byteArrayOf(0, 2) + remoteName.toByteArray(Charsets.US_ASCII) + byteArrayOf(0) + "octet".toByteArray(Charsets.US_ASCII) + byteArrayOf(0)
             socket.send(DatagramPacket(request, request.size, address, PORT))
             val first = receiveWithRetry(socket, request, address, PORT)
+            val firstData = first.data
             val firstLen = first.length
-            if (firstLen >= 4 && first[0].toInt() == 0 && first[1].toInt() == 5) {
-                val msg = String(first, 4, firstLen - 4, Charsets.UTF_8)
+            if (firstLen >= 4 && firstData[0].toInt() == 0 && firstData[1].toInt() == 5) {
+                val msg = String(firstData, 4, firstLen - 4, Charsets.UTF_8)
                 throw IllegalStateException("TFTP server rejected request: $msg")
             }
-            if (!isAck(first, firstLen, 0)) throw IllegalStateException("Unexpected TFTP response; expected ACK block 0")
+            if (!isAck(firstData, firstLen, 0)) throw IllegalStateException("Unexpected TFTP response; expected ACK block 0")
             val serverAddress = first.address
             val serverPort = first.port
             var block = 1
